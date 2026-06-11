@@ -9,7 +9,7 @@ import lombok.AllArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "booking", uniqueConstraints = @UniqueConstraint(columnNames = {"userId", "courseId"}))
+@Table(name = "booking", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "course_id"}))
 public class Booking {
 
     @Id

@@ -28,4 +28,13 @@ public class AuthController {
             @RequestBody UpdateProfileRequest request) {
         return ResponseEntity.ok(authService.updateProfile(authorization, request));
     }
+
+    // POST /api/teacher-applications
+    @PostMapping("/teacher-applications")
+    public ResponseEntity<Void> applyForTeacher(
+            @RequestHeader("Authorization") String authorization,
+            @RequestBody com.github.ferencewithu.galaxy_mob_web.dto.ApplyForTeacherRequest request) {
+        authService.applyForTeacher(authorization, request);
+        return ResponseEntity.ok().build();
+    }
 }

@@ -99,3 +99,5 @@
    ---
   优先级顺序：application.properties → 表名大小写 → @Transactional → 异常处理 → CORS → 初始数据 →
   补申请接口。前四项不处理项目基本跑不通或数据会脏。
+
+- 更新了几次api.md并让模型以此为依据修改代码

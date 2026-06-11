@@ -2,12 +2,14 @@ package com.github.ferencewithu.galaxy_mob_web.service;
 
 import com.github.ferencewithu.galaxy_mob_web.dao.AccountRepository;
 import com.github.ferencewithu.galaxy_mob_web.dao.SubscribeStatusRepository;
+import com.github.ferencewithu.galaxy_mob_web.dao.TeacherApplicationRepository;
 import com.github.ferencewithu.galaxy_mob_web.dto.LoginRequest;
 import com.github.ferencewithu.galaxy_mob_web.dto.LoginResponse;
 import com.github.ferencewithu.galaxy_mob_web.dto.UpdateProfileRequest;
 import com.github.ferencewithu.galaxy_mob_web.dto.UserProfileResponse;
 import com.github.ferencewithu.galaxy_mob_web.entity.Account;
 import com.github.ferencewithu.galaxy_mob_web.entity.SubscribeStatus;
+import com.github.ferencewithu.galaxy_mob_web.entity.TeacherApplication;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -18,10 +20,13 @@ public class AuthService {
 
     private final AccountRepository accountRepo;
     private final SubscribeStatusRepository subscribeStatusRepo;
+    private final TeacherApplicationRepository teacherApplicationRepo;
 
-    public AuthService(AccountRepository accountRepo, SubscribeStatusRepository subscribeStatusRepo) {
+    public AuthService(AccountRepository accountRepo, SubscribeStatusRepository subscribeStatusRepo,
+                       TeacherApplicationRepository teacherApplicationRepo) {
         this.accountRepo = accountRepo;
         this.subscribeStatusRepo = subscribeStatusRepo;
+        this.teacherApplicationRepo = teacherApplicationRepo;
     }
 
     public LoginResponse login(LoginRequest req) {
@@ -29,11 +34,11 @@ public class AuthService {
         Account account = accountRepo.findByUserName(req.getUserName()).orElse(null);
 
         if (account == null) {
-            // auto-register
+            // auto-register: use placeholder userNo to satisfy NOT NULL constraint on first save
             int role = Boolean.TRUE.equals(req.getIsAdmin()) ? 2 : 0;
-            Account newAccount = new Account(null, null, req.getUserName(), hashedPwd, role);
+            Account newAccount = new Account(null, "00000000", req.getUserName(), hashedPwd, role);
             newAccount = accountRepo.save(newAccount);
-            // generate userNo from userId
+            // update userNo to zero-padded userId
             String userNo = String.format("%08d", newAccount.getUserId());
             newAccount.setUserNo(userNo);
             newAccount = accountRepo.save(newAccount);
@@ -64,6 +69,17 @@ public class AuthService {
         account.setUserName(req.getUserName());
         accountRepo.save(account);
         return new UserProfileResponse(account.getUserId(), account.getUserNo(), account.getUserName(), account.getUserRole());
+    }
+
+    public void applyForTeacher(String authHeader, com.github.ferencewithu.galaxy_mob_web.dto.ApplyForTeacherRequest req) {
+        long userId = resolveUserId(authHeader);
+        int userRole = resolveUserRole(authHeader);
+        if (userRole == 1) throw new IllegalArgumentException("Already a teacher");
+        if (userRole == 2) throw new IllegalArgumentException("Admin cannot apply");
+        if (teacherApplicationRepo.findByUserId(userId).isPresent()) {
+            throw new IllegalArgumentException("Application already submitted");
+        }
+        teacherApplicationRepo.save(new TeacherApplication(null, userId, 0, req.getSubject(), req.getDescription()));
     }
 
     public long resolveUserId(String authHeader) {

@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "paymentorder")
+@Table(name = "payment_order")
 public class PaymentOrder {
 
     @Id

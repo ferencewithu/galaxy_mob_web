@@ -10,6 +10,7 @@ import com.github.ferencewithu.galaxy_mob_web.entity.SubscribeStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -35,6 +36,7 @@ public class ShopService {
         this.authService = authService;
     }
 
+    @Transactional
     public PurchaseResponse purchase(String authHeader, PurchaseRequest req) {
         long userId = authService.resolveUserId(authHeader);
 
@@ -46,6 +48,7 @@ public class ShopService {
 
         PaymentOrder order = new PaymentOrder(null, userId, orderNo, plan.getType(),
                 now, BigDecimal.valueOf(plan.getPrice()), 1);
+        System.out.println(orderNo);
         order = paymentOrderRepo.save(order);
 
         // update subscribeStatus
@@ -90,9 +93,8 @@ public class ShopService {
     }
 
     private String generateOrderNo(long userId, LocalDateTime now) {
-        // 6-char: last 3 digits of userId + seconds within day (mod 1000)
         int userPart = (int) (userId % 1000);
-        int timePart = (now.getHour() * 3600 + now.getMinute() * 60 + now.getSecond()) % 1000;
+        int timePart = (int) (System.nanoTime() % 1000);
         return String.format("%03d%03d", userPart, timePart);
     }
 }

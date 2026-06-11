@@ -5,6 +5,5 @@ import lombok.Data;
 @Data
 public class ReviewApplicationRequest {
     private Long userId;
-    private Integer subject;
     private Boolean approve;
 }

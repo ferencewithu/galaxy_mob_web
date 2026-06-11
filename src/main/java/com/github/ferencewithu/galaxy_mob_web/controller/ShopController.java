@@ -15,7 +15,7 @@ public class ShopController {
         this.shopService = shopService;
     }
 
-    // POST /api/subscriptions/purchase
+    // subscriptions/purchase
     @PostMapping("/subscriptions/purchase")
     public ResponseEntity<PurchaseResponse> purchase(
             @RequestHeader("Authorization") String authorization,

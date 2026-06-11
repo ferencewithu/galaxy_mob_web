@@ -15,4 +15,7 @@ public class CourseDto {
     private Integer capacity;
     private Integer bookedCount;
     private Boolean booked;
+    private String teacherName;
+    private String teacherDescribe;
+    private Boolean isPast;
 }

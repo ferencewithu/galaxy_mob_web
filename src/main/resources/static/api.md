@@ -4,6 +4,13 @@
 > 所有需要鉴权的接口在请求头中携带 `Authorization: Bearer <token>`  
 > 字段命名严格对应 `buildup.sql` 建表文件
 
+> **Token 约定（前端责任）**
+> 1. 登录接口返回的 `token` 字段是裸 token（不含 `Bearer` 前缀），前端使用 `localStorage` 持久化存储 `token`、`userId`、`userNo`、`userName`、`userRole`，关闭网页后保留
+> 2. 发起需要鉴权的请求时，前端必须在 `Authorization` 头中拼接 `Bearer ` 前缀，即：`Authorization: Bearer <token>`
+> 3. 后端同时兼容不带前缀的裸 token，但统一使用 `Bearer` 格式是标准做法
+> 4. token 无过期机制；**进入网站时检测 `localStorage` 中是否存在 token，存在则直接视为已登录，跳过登录页**
+> 5. 仅在用户主动点击退出登录时清除 `localStorage` 中的登录信息，其他情况（关闭标签页、刷新、重开浏览器）均保持登录态
+
 ---
 
 ## 认证模块 `src/api/auth.js`
@@ -27,6 +34,16 @@
 | 响应 | `{ userId: number, userNo: string, userName: string, userRole: number }` |
 | 鉴权 | 是 |
 
+### 申请成为教师
+| 项目 | 内容 |
+|------|------|
+| 方法 | `POST` |
+| 路径 | `/teacher-applications` |
+| 请求体 | `{ subject: number, description: string }` |
+| 响应 | `200 OK` |
+| 说明 | 当前登录用户提交教师申请，`subject` 为授课种类（0-4），`description` 为教师自我描述；每个用户只能有一条申请记录；已申请或已是教师时返回 400 |
+| 鉴权 | 是 |
+
 ---
 
 ## 管理模块 `src/api/admin.js`
@@ -47,8 +64,8 @@
 |------|------|
 | 方法 | `GET` |
 | 路径 | `/admin/teacher-applications` |
-| 响应 | `Array<{ userId: number, userNo: string, userName: string }>` |
-| 说明 | 返回所有提交了申请成为教师但尚未审批的用户列表（后端需维护申请状态字段） |
+| 响应 | `Array<{ userId: number, userNo: string, userName: string, subject: number, description: string }>` |
+| 说明 | 返回所有提交了申请成为教师但尚未审批的用户列表，`subject` 和 `description` 来自用户申请时填写的内容 |
 | 鉴权 | 是（管理员） |
 
 ### 审批教师申请
@@ -56,8 +73,8 @@
 |------|------|
 | 方法 | `POST` |
 | 路径 | `/admin/teacher-applications/review` |
-| 请求体 | `{ userId: number, subject: number, approve: boolean }` |
-| 说明 | `approve=true`：将 `account.userRole` 更新为 `1`，并在 `teacher` 表中插入对应记录（`subject` 字段即授课科目 0-4）；`approve=false`：仅更新申请状态为拒绝，不修改用户角色 |
+| 请求体 | `{ userId: number, approve: boolean }` |
+| 说明 | `approve=true`：将 `account.userRole` 更新为 `1`，并在 `teacher` 表中插入对应记录（`subject` 和 `description` 取自用户申请时提交的内容）；`approve=false`：仅更新申请状态为拒绝，不修改用户角色 |
 | 响应 | `200 OK` |
 | 鉴权 | 是（管理员） |
 
@@ -107,6 +124,7 @@
 | 路径 | `/bookings` |
 | 请求体 | `{ course_id: number }` |
 | 响应 | `200 OK` |
+| 说明 | 预约成功后，若用户为次卡订阅（`count > 0`），自动扣减 1 次；课程已结束（当前时间超过课程结束时间）时返回 400，前端应根据 `isPast` 字段隐藏或禁用预约按钮 |
 | 鉴权 | 是 |
 
 ### 取消预约
@@ -116,6 +134,7 @@
 | 路径 | `/bookings` |
 | 请求体 | `{ course_id: number }` |
 | 响应 | `200 OK` |
+| 说明 | 取消成功后，若用户为次卡订阅（`count > 0`），自动退回 1 次；时卡用户（`count = 0`）不退次数；教师用户（`count = -1`）不受影响 |
 | 鉴权 | 是 |
 
 ### 获取订阅状态
@@ -174,9 +193,16 @@
   "id": 1,
   "capacity": 20,
   "bookedCount": 12,
-  "booked": false
+  "booked": false,
+  "teacherName": "王老师",
+  "teacherDescribe": "专注 Hip-Hop 教学 5 年",
+  "isPast": false
 }
 ```
+
+> `isPast`: 课程是否已结束（当前时间超过课程时间段的结束时间）。`isPast=true` 时前端应禁用预约按钮，且后端拒绝该课程的新预约请求（返回 400）。
+>
+> **自动清理机制**：后端每 10 分钟扫描一次已结束课程，将其对应的所有预约记录从预约表中删除，同时为次卡用户退回对应次数。前端「我的预约」列表在刷新后将不再显示已结束课程。
 
 ### PaymentOrder（对应 `paymentOrder` 表）
 ```json

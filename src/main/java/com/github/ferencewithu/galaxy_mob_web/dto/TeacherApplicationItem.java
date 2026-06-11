@@ -9,4 +9,6 @@ public class TeacherApplicationItem {
     private Long userId;
     private String userNo;
     private String userName;
+    private Integer subject;
+    private String description;
 }

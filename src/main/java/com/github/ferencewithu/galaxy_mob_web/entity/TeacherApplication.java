@@ -9,7 +9,7 @@ import lombok.AllArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "teacherapplication")
+@Table(name = "teacher_application")
 public class TeacherApplication {
 
     @Id
@@ -22,4 +22,9 @@ public class TeacherApplication {
     // 0=pending, 1=approved, 2=rejected
     @Column(nullable = false)
     private Integer status;
+
+    private Integer subject;
+
+    @Column(length = 500)
+    private String description;
 }

@@ -4,6 +4,7 @@ import com.github.ferencewithu.galaxy_mob_web.dao.*;
 import com.github.ferencewithu.galaxy_mob_web.dto.*;
 import com.github.ferencewithu.galaxy_mob_web.entity.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -73,17 +74,18 @@ public class AdminService {
                 .collect(Collectors.toMap(Account::getUserId, a -> a));
         return apps.stream().map(app -> {
             Account acc = accountMap.get(app.getUserId());
-            return new TeacherApplicationItem(app.getUserId(), acc.getUserNo(), acc.getUserName());
+            return new TeacherApplicationItem(app.getUserId(), acc.getUserNo(), acc.getUserName(), app.getSubject(), app.getDescription());
         }).collect(Collectors.toList());
     }
 
+    @Transactional
     public void reviewApplication(String authHeader, ReviewApplicationRequest req) {
         requireAdmin(authHeader);
         TeacherApplication app = teacherApplicationRepo.findByUserId(req.getUserId())
                 .orElseThrow(() -> new IllegalArgumentException("Application not found"));
 
         if (Boolean.TRUE.equals(req.getApprove())) {
-            teacherRepo.save(new Teacher(null, req.getUserId(), req.getSubject(), null));
+            teacherRepo.save(new Teacher(null, req.getUserId(), app.getSubject(), app.getDescription()));
             accountRepo.findByUserId(req.getUserId()).ifPresent(acc -> {
                 acc.setUserRole(1);
                 accountRepo.save(acc);
@@ -108,7 +110,7 @@ public class AdminService {
         Map<Long, Account> accountMap = accountRepo.findAllById(userIds).stream()
                 .collect(Collectors.toMap(Account::getUserId, a -> a));
         return teachers.stream().map(t -> new TeacherItem(
-                t.getUserId(),
+                t.getId(),
                 accountMap.get(t.getUserId()).getUserName(),
                 t.getSubject()
         )).collect(Collectors.toList());
@@ -117,8 +119,13 @@ public class AdminService {
     public AddCourseResponse addCourse(String authHeader, AddCourseRequest req) {
         requireAdmin(authHeader);
         LocalDate date = LocalDate.parse(req.getDate());
+        System.out.println(req.getTime());
+        System.out.println(req.getLocation());
+        System.out.println(req.getSubject());
+        System.out.println(req.getTeacherId());
+        System.out.println(req.getCapacity());
         Course course = new Course(null, date, req.getTime(), req.getLocation(),
-                req.getSubject(), req.getId(), req.getCapacity());
+                req.getSubject(), req.getTeacherId(), req.getCapacity());
         course = courseRepo.save(course);
         return new AddCourseResponse(course.getCourseId());
     }

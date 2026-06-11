@@ -31,7 +31,7 @@ public class Course {
     private Integer subject;
 
     @Column(nullable = false)
-    private Long id; // teacher.userId
+    private Long teacherId;
 
     @Column(nullable = false)
     private Integer capacity;
